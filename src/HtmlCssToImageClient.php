@@ -20,6 +20,7 @@ use HtmlCssToImage\Render\RenderImageOptions;
 use HtmlCssToImage\Response\ApiErrorResponse;
 use HtmlCssToImage\Response\CreateImageBatchSuccessResponse;
 use HtmlCssToImage\Response\CreateImageSuccessResponse;
+use HtmlCssToImage\Response\CreateRecordingBatchSuccessResponse;
 use HtmlCssToImage\Response\CreateRecordingSuccessResponse;
 use HtmlCssToImage\Response\DeleteImageSuccessResponse;
 use HtmlCssToImage\Response\DeleteRecordingSuccessResponse;
@@ -115,6 +116,25 @@ final class HtmlCssToImageClient implements HtmlCssToImageClientInterface
     {
         return $this->responseMapper->recording(
             $this->transport->post('/v1/recording', RecordingMapper::map($request)),
+        );
+    }
+
+    /** Create one recording per variation, inheriting shared source and settings.
+     * @param list<CreateRecordingRequest> $variations
+     */
+    public function createRecordingBatch(
+        array $variations,
+        ?CreateRecordingRequest $defaultOptions = null,
+    ): CreateRecordingBatchSuccessResponse|ApiErrorResponse {
+        if ($variations === []) {
+            return new CreateRecordingBatchSuccessResponse([]);
+        }
+        $payload = ['variations' => array_map(RecordingMapper::batchItem(...), $variations)];
+        if ($defaultOptions !== null) {
+            $payload['default_options'] = RecordingMapper::batchItem($defaultOptions);
+        }
+        return $this->responseMapper->recordingBatch(
+            $this->transport->post('/v1/recording/batch', $payload),
         );
     }
 

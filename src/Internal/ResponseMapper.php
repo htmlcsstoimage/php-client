@@ -9,6 +9,7 @@ use HtmlCssToImage\Recording\RecordingStatus;
 use HtmlCssToImage\Response\ApiErrorResponse;
 use HtmlCssToImage\Response\CreateImageBatchSuccessResponse;
 use HtmlCssToImage\Response\CreateImageSuccessResponse;
+use HtmlCssToImage\Response\CreateRecordingBatchSuccessResponse;
 use HtmlCssToImage\Response\CreateRecordingSuccessResponse;
 use HtmlCssToImage\Response\DeleteImageSuccessResponse;
 use HtmlCssToImage\Response\DeleteRecordingSuccessResponse;
@@ -27,6 +28,32 @@ final class ResponseMapper
         if (!self::isSuccessStatus($response)) {
             return self::error($response, $data);
         }
+        return self::recordingItem($data);
+    }
+
+    public function recordingBatch(ResponseInterface $response): CreateRecordingBatchSuccessResponse|ApiErrorResponse
+    {
+        $data = self::decodeJson($response);
+        if (!self::isSuccessStatus($response)) {
+            return self::error($response, $data);
+        }
+        $items = $data['recordings'] ?? null;
+        if (!is_array($items) || !array_is_list($items)) {
+            throw new UnexpectedValueException('Expected a recordings array.');
+        }
+        $recordings = [];
+        foreach ($items as $index => $item) {
+            if (!is_array($item)) {
+                throw new UnexpectedValueException("Expected an object at recordings[{$index}].");
+            }
+            $recordings[] = self::recordingItem($item);
+        }
+        return new CreateRecordingBatchSuccessResponse($recordings);
+    }
+
+    /** @param array<array-key, mixed> $data */
+    private static function recordingItem(array $data): CreateRecordingSuccessResponse
+    {
         return new CreateRecordingSuccessResponse(
             id: self::requiredString($data, 'id', 'recording creation'),
             statusUrl: self::requiredString($data, 'status_url', 'recording creation'),
@@ -247,7 +274,7 @@ final class ResponseMapper
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param array<array-key, mixed> $data
      *
      * @throws UnexpectedValueException
      */

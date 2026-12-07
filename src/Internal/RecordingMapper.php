@@ -29,6 +29,17 @@ final class RecordingMapper
         return $result;
     }
 
+    public static function batchItem(CreateRecordingRequest $request): object
+    {
+        $item = self::map($request);
+        unset($item['dedupe_duration_s']);
+        $source = $request instanceof CreateHtmlCssRecordingRequest ? 'html' : 'url';
+        if (($item[$source] ?? null) === '') {
+            unset($item[$source]);
+        }
+        return (object) $item;
+    }
+
     /** @return array<string, mixed> */
     private static function object(object $value): array
     {

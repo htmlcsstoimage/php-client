@@ -34,6 +34,7 @@ use HtmlCssToImage\Request\CreateUrlRecordingRequest;
 use HtmlCssToImage\Request\RequestOverride;
 use HtmlCssToImage\Request\RequestOverrideResourceType;
 use HtmlCssToImage\Response\ApiErrorResponse;
+use HtmlCssToImage\Response\CreateRecordingBatchSuccessResponse;
 use HtmlCssToImage\Response\CreateRecordingSuccessResponse;
 use HtmlCssToImage\Response\DeleteRecordingSuccessResponse;
 use HtmlCssToImage\Response\RecordingStatusSuccessResponse;
@@ -70,6 +71,26 @@ final class RecordingsTest extends TestCase
             'google_fonts' => 'Roboto|Open+Sans',
         ], json_decode((string) $sent->getBody(), true, flags: JSON_THROW_ON_ERROR));
         self::assertSame([' Roboto ', 'Open Sans', 'Open Sans'], $request->googleFonts);
+    }
+
+    public function testBatchInheritsSourceAndDuration(): void
+    {
+        $http = new QueueHttpClient([new Response(200, [], '{"recordings":[' . self::CREATED . ']}')]);
+        $client = new HtmlCssToImageClient('id', 'key', $http);
+        $result = $client->createRecordingBatch(
+            [new CreateUrlRecordingRequest(url: '', durationMs: 0)],
+            new CreateHtmlCssRecordingRequest(html: '<p>Demo</p>', durationMs: 3000, dedupeDurationS: 10),
+        );
+        self::assertInstanceOf(CreateRecordingBatchSuccessResponse::class, $result);
+        self::assertSame('recording-id', $result->recordings[0]->id);
+        $sent = $http->requests[0];
+        self::assertSame('POST', $sent->getMethod());
+        self::assertSame('/v1/recording/batch', $sent->getUri()->getPath());
+        self::assertJsonStringEqualsJsonString(
+            '{"default_options":{"html":"<p>Demo</p>","duration_ms":3000},"variations":[{"duration_ms":0}]}',
+            (string) $sent->getBody(),
+        );
+        self::assertSame([], $client->createRecordingBatch([])->recordings);
     }
 
     public function testUrlOptionsAndNestedTimelinePreserveEmptyBranches(): void
@@ -224,7 +245,7 @@ final class RecordingsTest extends TestCase
 
     public function testMethodsShareApiErrorsAndTransportFailures(): void
     {
-        foreach (['create', 'status', 'delete', 'batch'] as $operation) {
+        foreach (['create', 'createBatch', 'status', 'delete', 'batch'] as $operation) {
             foreach ([new Response(403, [], '{"error":"Forbidden","message":"Missing permission"}'), new Response(502, [], 'Unavailable')] as $response) {
                 $http = new QueueHttpClient([$response]);
                 $result = $this->call(new HtmlCssToImageClient('id', 'key', $http), $operation);
@@ -254,6 +275,7 @@ final class RecordingsTest extends TestCase
     {
         return match ($operation) {
             'create' => $client->createRecording(new CreateUrlRecordingRequest(url: 'https://example.com', durationMs: 1000)),
+            'createBatch' => $client->createRecordingBatch([new CreateUrlRecordingRequest(url: '', durationMs: 0)]),
             'status' => $client->fetchRecordingStatus('recording-id'),
             'delete' => $client->deleteRecording('recording-id'),
             default => $client->deleteRecordingBatch(['recording-id']),

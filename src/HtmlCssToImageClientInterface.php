@@ -14,6 +14,7 @@ use HtmlCssToImage\Render\RenderImageOptions;
 use HtmlCssToImage\Response\ApiErrorResponse;
 use HtmlCssToImage\Response\CreateImageBatchSuccessResponse;
 use HtmlCssToImage\Response\CreateImageSuccessResponse;
+use HtmlCssToImage\Response\CreateRecordingBatchSuccessResponse;
 use HtmlCssToImage\Response\CreateRecordingSuccessResponse;
 use HtmlCssToImage\Response\DeleteImageSuccessResponse;
 use HtmlCssToImage\Response\DeleteRecordingSuccessResponse;
@@ -45,6 +46,14 @@ interface HtmlCssToImageClientInterface
      * @see https://docs.htmlcsstoimage.com/getting-started/recordings/
      */
     public function createRecording(CreateRecordingRequest $request): CreateRecordingSuccessResponse|ApiErrorResponse;
+
+    /** Create one recording per variation, inheriting shared source and settings.
+     * @param list<CreateRecordingRequest> $variations
+     */
+    public function createRecordingBatch(
+        array $variations,
+        ?CreateRecordingRequest $defaultOptions = null,
+    ): CreateRecordingBatchSuccessResponse|ApiErrorResponse;
 
     /** Fetch status once. Optional; HTTP 200 and 202 both return lifecycle information. */
     public function fetchRecordingStatus(string $recordingId): RecordingStatusSuccessResponse|ApiErrorResponse;

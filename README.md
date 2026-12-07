@@ -166,6 +166,22 @@ if ($status->success) {
 
 A status fetch makes one request. HTTP 200 and 202 both return status information; `ready`, `failed`, and `cancelled` are terminal states. Statuses added by newer API versions map to `RecordingStatus::Unknown`. An error can describe an earlier, retryable attempt. A successful status fetch can report a failed recording.
 
+### Create a batch of recordings
+
+Record a page at two viewport sizes. Both variations inherit the shared URL and duration. Each gets its own recording ID and media URL in request order. [Batch recording API reference](https://docs.htmlcsstoimage.com/getting-started/using-the-api/#batch-recording-creation)
+
+```php
+$batch = $client->createRecordingBatch(
+    [new CreateUrlRecordingRequest(url: '', durationMs: 0), new CreateUrlRecordingRequest(url: '', durationMs: 0, viewportWidth: 390, viewportHeight: 844)],
+    new CreateUrlRecordingRequest(url: 'https://example.com/', durationMs: 3000, viewportWidth: 1280, viewportHeight: 720),
+);
+if ($batch->success) {
+    foreach ($batch->recordings as $recording) {
+        echo $recording->recordingUrl, PHP_EOL;
+    }
+}
+```
+
 See the [recording guide](https://docs.htmlcsstoimage.com/getting-started/recordings/), [actions reference](https://docs.htmlcsstoimage.com/parameters/actions/), and [trigger reference](https://docs.htmlcsstoimage.com/parameters/trigger/) for the timeline, output options, and examples.
 
 ## Signed URLs
@@ -312,6 +328,7 @@ if (isset($result) && $result instanceof ApiErrorResponse) {
 | `generateTemplatedImageUrlFromValues(...)` | `string` | Builds and signs a template URL from an ID and values locally. |
 | `generateCreateAndRenderUrl(...)` | `string` | Builds and signs a URL screenshot locally. |
 | `createRecording($request)` | recording success or error response | Sends `POST /v1/recording`. |
+| `createRecordingBatch($variations, $defaultOptions = null)` | batch recording success or error response | Sends `POST /v1/recording/batch`, unless the list is empty. |
 | `fetchRecordingStatus($recordingId)` | status success or error response | Sends `GET /v1/recordings/{id}/status`. |
 | `deleteRecording($recordingId)` | delete success or error response | Sends `DELETE /v1/recordings/{id}`. |
 | `deleteRecordingBatch($recordingIds)` | delete success or error response | Sends `DELETE /v1/recordings/batch`, unless the list is empty. |
